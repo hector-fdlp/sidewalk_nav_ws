@@ -102,7 +102,7 @@ class ControllerServer(Node):
         if self.latest_semantic_points is not None:
             cloud = self.latest_semantic_points
             fields = {field.name: field.offset for field in cloud.fields}
-            if all(name in fields for name in ('x', 'z', 'intensity')):
+            if all(name in fields for name in ('x', 'z', 'label', 'confidence')):
                 hazards = []
                 for offset in range(0, len(cloud.data), cloud.point_step):
                     if offset + cloud.point_step > len(cloud.data):
@@ -110,8 +110,13 @@ class ControllerServer(Node):
                     x = struct.unpack_from('<f', cloud.data, offset + fields['x'])[0]
                     z = struct.unpack_from('<f', cloud.data, offset + fields['z'])[0]
                     class_id = struct.unpack_from(
-                        '<f', cloud.data, offset + fields['intensity']
+                        '<B', cloud.data, offset + fields['label']
                     )[0]
+                    confidence = struct.unpack_from(
+                        '<f', cloud.data, offset + fields['confidence']
+                    )[0]
+                    if not math.isfinite(confidence) or confidence <= 0.0:
+                        continue
                     if class_id in (2.0, 3.0) and z < 1.5 and abs(x) < 0.7:
                         hazards.append((x, class_id))
                 if hazards:

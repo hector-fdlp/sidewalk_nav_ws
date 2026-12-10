@@ -83,7 +83,7 @@ class SemanticPointcloudNode(Node):
                 # Back-project into camera_optical_frame (+X right, +Y down, +Z forward)
                 x = (u - cx) * z / fx
                 y = (v - cy) * z / fy
-                point_class = float(class_id)
+                point_class = class_id
 
                 # Geometric curb validation along the scanline:
                 # In REP-103 camera_optical_frame, +Y points downward (smaller Y = higher surface).
@@ -103,11 +103,11 @@ class SemanticPointcloudNode(Node):
                         and (vertical_step / lateral_span) >= self.min_curb_slope
                     ):
                         if delta_y > 0.0:
-                            points[-1] = (prev_x, prev_y, prev_z, 3.0)
+                            points[-1] = (prev_x, prev_y, prev_z, 3, 1.0)
                         else:
-                            point_class = 3.0
+                            point_class = 3
 
-                points.append((x, y, z, point_class))
+                points.append((x, y, z, point_class, 1.0))
                 prev_point = (x, y, z)
 
         cloud = PointCloud2()
@@ -119,13 +119,16 @@ class SemanticPointcloudNode(Node):
             PointField(name='x', offset=0, datatype=PointField.FLOAT32, count=1),
             PointField(name='y', offset=4, datatype=PointField.FLOAT32, count=1),
             PointField(name='z', offset=8, datatype=PointField.FLOAT32, count=1),
-            PointField(name='intensity', offset=12, datatype=PointField.FLOAT32, count=1),
+            PointField(name='label', offset=12, datatype=PointField.UINT8, count=1),
+            PointField(name='confidence', offset=16, datatype=PointField.FLOAT32, count=1),
         ]
         cloud.is_bigendian = False
-        cloud.point_step = 16
-        cloud.row_step = 16 * len(points)
+        cloud.point_step = 20
+        cloud.row_step = cloud.point_step * len(points)
         cloud.is_dense = True
-        cloud.data = b''.join(struct.pack('<ffff', *point) for point in points)
+        cloud.data = b''.join(
+            struct.pack('<fffB3xf', *point) for point in points
+        )
         self.points_pub.publish(cloud)
 
 
