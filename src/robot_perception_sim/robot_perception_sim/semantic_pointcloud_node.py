@@ -12,7 +12,7 @@ class SemanticPointcloudNode(Node):
     def __init__(self) -> None:
         super().__init__('semantic_pointcloud_node')
         self.min_range_m = 0.5
-        self.max_range_m = 4.5
+        self.max_range_m = 3.0
 
         # 3D geometric curb thresholds (report spec: ~10-15 cm vertical step
         # with steep vertical-to-horizontal ratio)
